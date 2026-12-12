@@ -9,6 +9,7 @@ mkdir -p "$OUT"
 LOG="$OUT/STAGE69_REMOTE_LOG.txt"
 exec > >(tee -a "$LOG") 2>&1
 printf 'STAGE69_REMOTE_START %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+echo "STAGE69_READINESS_DIAGNOSTICS_REVISION_1"
 
 define_hold() { printf 'STAGE69_HOLD %s\n' "$1" >&2; exit 2; }
 for c in python3 git docker curl tar mktemp; do
@@ -34,12 +35,20 @@ cleanup() {
     echo "STAGE69_DOCKER_CLEANUP $project"
     if [[ "$code" -ne 0 ]]; then
       echo "STAGE69_COMPOSE_STATUS $project"
-      docker compose -p "$project" -f "$COMPOSE" -f "$WORK/override_$project.yml" ps --format json || true
+      docker compose -p "$project" -f "$COMPOSE" -f "$WORK/override_$project.yml" ps -a --format json || true
       echo "STAGE69_CONTAINERS_HEALTH $project"
-      ids="$(docker compose -p "$project" -f "$COMPOSE" -f "$WORK/override_$project.yml" ps -q 2>/dev/null || true)"
+      ids="$(docker compose -p "$project" -f "$COMPOSE" -f "$WORK/override_$project.yml" ps -a -q 2>/dev/null || true)"
       if [[ -n "$ids" ]]; then
         docker inspect --format '{{.Name}} {{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}} {{.State.ExitCode}}' $ids || true
       fi
+      echo "STAGE69_NETBOX_STARTUP_LOG_BEGIN $project"
+      # Redact freshly generated test-only credentials before uploading public-run evidence.
+      docker compose -p "$project" -f "$COMPOSE" -f "$WORK/override_$project.yml" \
+        logs --no-color --tail 180 netbox 2>&1 | sed \
+          -e "s/${EX69_ADMIN_TOKEN:-REDACT_IF_UNSET_ADMIN_TOKEN}/[REDACTED_ADMIN_TOKEN]/g" \
+          -e "s/${EX69_LIMITED_TOKEN:-REDACT_IF_UNSET_LIMITED_TOKEN}/[REDACTED_LIMITED_TOKEN]/g" \
+          -e "s/${EX69_ADMIN_PASSWORD:-REDACT_IF_UNSET_ADMIN_PASSWORD}/[REDACTED_ADMIN_PASSWORD]/g" || true
+      echo "STAGE69_NETBOX_STARTUP_LOG_END $project"
     fi
     docker compose -p "$project" -f "$COMPOSE" -f "$WORK/override_$project.yml" down -v --remove-orphans || true
   done
@@ -91,7 +100,16 @@ EOF
  docker compose -p "$project" -f "$COMPOSE" -f "$override" up -d postgres redis redis-cache netbox || define_hold "COMPOSE_START_FAILED_$version"
  local ready=0
  for ((i=0;i<120;i++)); do
-  if curl --silent --fail --max-time 3 "http://127.0.0.1:${port}/api/status/" >/dev/null; then ready=1; break; fi
+  http_status="$(curl --silent --max-time 3 --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:${port}/api/status/" 2>/dev/null || true)"
+  if [[ "$http_status" == "200" ]]; then ready=1; break; fi
+  if (( i % 12 == 0 )); then echo "STAGE69_READINESS_POLL version=$version attempt=$((i+1)) http_status=${http_status:-none}"; fi
+  netbox_cid="$(docker compose -p "$project" -f "$COMPOSE" -f "$override" ps -a -q netbox 2>/dev/null || true)"
+  if [[ -n "$netbox_cid" ]]; then
+    netbox_state="$(docker inspect --format '{{.State.Status}}' "$netbox_cid" 2>/dev/null || true)"
+    if [[ "$netbox_state" == "exited" || "$netbox_state" == "dead" ]]; then
+      define_hold "NETBOX_CONTAINER_STOPPED_${version}"
+    fi
+  fi
   sleep 5
  done
  [[ "$ready" == 1 ]] || define_hold "APP_NOT_READY_$version"

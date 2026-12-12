@@ -1,0 +1,48 @@
+name: Exchange Stage 69 - NetBox native validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exchange-stage69-native
+  cancel-in-progress: false
+
+jobs:
+  historical-netbox:
+    name: NetBox v4.2.0 and v4.2.2 API contrast
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out experiment code
+        uses: actions/checkout@v4
+
+      - name: Record runner environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          printf 'runner=%s\n' '${{ runner.os }}' > evidence/RUNNER_ENVIRONMENT.txt
+          uname -a >> evidence/RUNNER_ENVIRONMENT.txt
+          docker --version >> evidence/RUNNER_ENVIRONMENT.txt
+          docker compose version >> evidence/RUNNER_ENVIRONMENT.txt
+          docker info --format 'os={{.OSType}} arch={{.Architecture}}' >> evidence/RUNNER_ENVIRONMENT.txt
+          python3 --version >> evidence/RUNNER_ENVIRONMENT.txt 2>&1
+          df -h . >> evidence/RUNNER_ENVIRONMENT.txt
+
+      - name: Run frozen historical native validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash stage69/RUN_STAGE69_LINUX.sh "$GITHUB_WORKSPACE/evidence"
+
+      - name: Export evidence whether successful or held
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exchange-stage69-native-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7

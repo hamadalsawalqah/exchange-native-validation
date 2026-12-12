@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# Stage 69 isolated native contrast on a GitHub-hosted Ubuntu runner.
+# Ephemeral GitHub-hosted runner; no non-loopback port publication.
+set -Eeuo pipefail
+umask 077
+HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+OUT="${1:-$HERE/evidence}"
+mkdir -p "$OUT"
+LOG="$OUT/STAGE69_REMOTE_LOG.txt"
+exec > >(tee -a "$LOG") 2>&1
+printf 'STAGE69_REMOTE_START %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+define_hold() { printf 'STAGE69_HOLD %s\n' "$1" >&2; exit 2; }
+for c in python3 git docker curl tar mktemp; do
+ command -v "$c" >/dev/null 2>&1 || define_hold "REMOTE_DEPENDENCY_MISSING_$c"
+done
+docker info --format '{{.OSType}}' 2>/dev/null | grep -qx 'linux' || define_hold REMOTE_DOCKER_LINUX_ENGINE_UNAVAILABLE
+docker compose version >/dev/null || define_hold REMOTE_DOCKER_COMPOSE_UNAVAILABLE
+python3 "$HERE/stage69_native.py" selftest || define_hold STAGE69_SELFTEST_FAILED
+
+WORK="$(mktemp -d /tmp/exchange69_native_XXXXXXXX)"
+printf 'STAGE69_REMOTE_WORK=%s\n' "$WORK"
+REPO="$WORK/netbox-docker-3.1.0"
+git clone --quiet --depth 1 --branch 3.1.0 --single-branch https://github.com/netbox-community/netbox-docker.git "$REPO" || define_hold NETBOX_DOCKER_CLONE_FAILED
+ACTUAL_TAG="$(git -C "$REPO" describe --tags --exact-match HEAD)" || define_hold SOURCE_TAG_UNVERIFIED
+[[ "$ACTUAL_TAG" == '3.1.0' ]] || define_hold SOURCE_TAG_MISMATCH
+COMPOSE="$REPO/docker-compose.yml"
+[[ -f "$COMPOSE" ]] || define_hold DOCKER_COMPOSE_YML_MISSING
+PROJECTS=()
+cleanup() {
+  code=$?
+  trap - EXIT
+  for project in "${PROJECTS[@]}"; do
+    echo "STAGE69_DOCKER_CLEANUP $project"
+    if [[ "$code" -ne 0 ]]; then
+      echo "STAGE69_COMPOSE_STATUS $project"
+      docker compose -p "$project" -f "$COMPOSE" -f "$WORK/override_$project.yml" ps --format json || true
+      echo "STAGE69_CONTAINERS_HEALTH $project"
+      ids="$(docker compose -p "$project" -f "$COMPOSE" -f "$WORK/override_$project.yml" ps -q 2>/dev/null || true)"
+      if [[ -n "$ids" ]]; then
+        docker inspect --format '{{.Name}} {{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}} {{.State.ExitCode}}' $ids || true
+      fi
+    fi
+    docker compose -p "$project" -f "$COMPOSE" -f "$WORK/override_$project.yml" down -v --remove-orphans || true
+  done
+  unset EX69_ADMIN_TOKEN EX69_LIMITED_TOKEN EX69_ADMIN_PASSWORD VERSION || true
+  rm -rf -- "$WORK"
+  echo "STAGE69_REMOTE_EXIT_CODE=$code"
+  exit "$code"
+}
+trap cleanup EXIT
+
+check_port() {
+ python3 - "$1" <<'PYCHECK'
+import socket,sys
+s=socket.socket()
+try:
+ s.bind(('127.0.0.1',int(sys.argv[1])))
+finally: s.close()
+PYCHECK
+}
+randhex() { python3 - "$1" <<'PYHEX'
+import secrets,sys
+print(secrets.token_hex(int(sys.argv[1])))
+PYHEX
+}
+
+run_version() {
+ local version="$1" suffix="$2" port="$3"
+ local tag="netboxcommunity/netbox:v${version}-3.1.0"
+ local project="ex69${suffix}$(date +%s)"
+ local override="$WORK/override_$project.yml"
+ echo "STAGE69_PINNED_IMAGE_PREFLIGHT $tag"
+ docker manifest inspect "$tag" >/dev/null || define_hold "PINNED_IMAGE_UNAVAILABLE_$tag"
+ check_port "$port" || define_hold "PORT_UNAVAILABLE_$port"
+ cat > "$override" <<EOF
+services:
+  netbox:
+    ports:
+      - "127.0.0.1:${port}:8080"
+    environment:
+      SKIP_SUPERUSER: "false"
+      SUPERUSER_NAME: "exchange69_admin"
+      SUPERUSER_EMAIL: "exchange69@example.invalid"
+      SUPERUSER_PASSWORD: "\${EX69_ADMIN_PASSWORD}"
+      SUPERUSER_API_TOKEN: "\${EX69_ADMIN_TOKEN}"
+EOF
+ export EX69_ADMIN_TOKEN="$(randhex 20)" EX69_LIMITED_TOKEN="$(randhex 20)" EX69_ADMIN_PASSWORD="$(randhex 28)" VERSION="v${version}-3.1.0"
+ PROJECTS+=("$project")
+ echo "STAGE69_START_NATIVE $version"
+ docker compose -p "$project" -f "$COMPOSE" -f "$override" up -d postgres redis redis-cache netbox || define_hold "COMPOSE_START_FAILED_$version"
+ local ready=0
+ for ((i=0;i<120;i++)); do
+  if curl --silent --fail --max-time 3 "http://127.0.0.1:${port}/api/status/" >/dev/null; then ready=1; break; fi
+  sleep 5
+ done
+ [[ "$ready" == 1 ]] || define_hold "APP_NOT_READY_$version"
+ local cid
+ cid="$(docker compose -p "$project" -f "$COMPOSE" -f "$override" ps -q netbox)"
+ [[ -n "$cid" ]] || define_hold "NETBOX_CONTAINER_ID_MISSING_$version"
+ docker cp "$HERE/provision_limited.py" "$cid:/tmp/ex69_provision.py" || define_hold "PROVISION_COPY_FAILED_$version"
+ docker compose -p "$project" -f "$COMPOSE" -f "$override" \
+   exec -T -e "EX69_LIMITED_TOKEN=$EX69_LIMITED_TOKEN" netbox \
+   /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py shell \
+   -c "exec(open('/tmp/ex69_provision.py').read())" || define_hold "PRINCIPAL_SETUP_HOLD_$version"
+ python3 "$HERE/stage69_native.py" native --base-url "http://127.0.0.1:$port" \
+   --version "$version" --output "$OUT/STAGE69_NATIVE_${suffix}.json" || define_hold "NATIVE_API_HOLD_$version"
+ docker compose -p "$project" -f "$COMPOSE" -f "$override" down -v --remove-orphans || define_hold "DOCKER_CLEANUP_FAILED_$version"
+ local next=()
+ for p in "${PROJECTS[@]}"; do if [[ "$p" != "$project" ]]; then next+=("$p"); fi; done
+ PROJECTS=("${next[@]}")
+ unset EX69_ADMIN_TOKEN EX69_LIMITED_TOKEN EX69_ADMIN_PASSWORD VERSION
+}
+
+# Verify both historical image tags exist before starting either experiment.
+for target_tag in \
+  'netboxcommunity/netbox:v4.2.0-3.1.0' \
+  'netboxcommunity/netbox:v4.2.2-3.1.0'; do
+  echo "STAGE69_IMAGE_MANIFEST_CHECK $target_tag"
+  docker manifest inspect "$target_tag" >/dev/null || define_hold "PINNED_IMAGE_UNAVAILABLE_$target_tag"
+done
+run_version 4.2.0 420 18420
+run_version 4.2.2 422 18422
+python3 "$HERE/stage69_compare.py" \
+ --v420 "$OUT/STAGE69_NATIVE_420.json" --v422 "$OUT/STAGE69_NATIVE_422.json" \
+ --output "$OUT/STAGE69_NATIVE_CONTRAST.json" || define_hold NATIVE_CONTRAST_HOLD
+printf 'STAGE69_NATIVE_CONTRAST_COMPLETE %s\n' "$OUT"

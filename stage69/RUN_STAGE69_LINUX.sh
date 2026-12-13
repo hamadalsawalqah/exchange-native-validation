@@ -27,6 +27,15 @@ ACTUAL_TAG="$(git -C "$REPO" describe --tags --exact-match HEAD)" || define_hold
 [[ "$ACTUAL_TAG" == '3.1.0' ]] || define_hold SOURCE_TAG_MISMATCH
 COMPOSE="$REPO/docker-compose.yml"
 [[ -f "$COMPOSE" ]] || define_hold DOCKER_COMPOSE_YML_MISSING
+# The runner uses umask 077 to protect test credentials. Git clones performed
+# under that umask make the bind-mounted configuration directory mode 0700,
+# so NetBox's non-root process cannot read /etc/netbox/config/.
+# Restore read/traverse permissions only for the freshly cloned public
+# configuration templates. Credentials remain confined to env variables.
+[[ -d "$REPO/configuration" ]] || define_hold NETBOX_CONFIGURATION_DIRECTORY_MISSING
+chmod -R a+rX "$REPO/configuration" || define_hold NETBOX_CONFIGURATION_PERMISSION_FIX_FAILED
+echo "STAGE69_CONFIG_DIRECTORY_PERMISSION_FIX_1"
+find "$REPO/configuration" -maxdepth 1 -printf 'STAGE69_CONFIG_MODE %m %P\n' | head -20
 PROJECTS=()
 cleanup() {
   code=$?

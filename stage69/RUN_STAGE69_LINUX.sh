@@ -107,11 +107,20 @@ EOF
  PROJECTS+=("$project")
  echo "STAGE69_START_NATIVE $version"
  docker compose -p "$project" -f "$COMPOSE" -f "$override" up -d postgres redis redis-cache netbox || define_hold "COMPOSE_START_FAILED_$version"
- local ready=0
- for ((i=0;i<120;i++)); do
-  http_status="$(curl --silent --max-time 3 --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:${port}/api/status/" 2>/dev/null || true)"
-  if [[ "$http_status" == "200" ]]; then ready=1; break; fi
-  if (( i % 12 == 0 )); then echo "STAGE69_READINESS_POLL version=$version attempt=$((i+1)) http_status=${http_status:-none}"; fi
+  # Web readiness is distinct from API authorization.  /api/status/ can
+  # legitimately return HTTP 403 to anonymous callers even when NetBox is live.
+  # Keep the authenticated API check in stage69_native.py unchanged.
+  echo "STAGE69_AUTH_AWARE_READINESS_FIX_1"
+  local ready=0
+  local http_status
+  for ((i=0;i<120;i++)); do
+   http_status="$(curl --silent --max-time 3 --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:${port}/login/" 2>/dev/null || true)"
+   if [[ "$http_status" == "200" ]]; then
+     ready=1
+     echo "STAGE69_WEB_READINESS_PASS version=$version endpoint=/login/ http_status=200"
+     break
+   fi
+   if (( i % 12 == 0 )); then echo "STAGE69_READINESS_POLL version=$version attempt=$((i+1)) login_http_status=${http_status:-none}"; fi
   netbox_cid="$(docker compose -p "$project" -f "$COMPOSE" -f "$override" ps -a -q netbox 2>/dev/null || true)"
   if [[ -n "$netbox_cid" ]]; then
     netbox_state="$(docker inspect --format '{{.State.Status}}' "$netbox_cid" 2>/dev/null || true)"

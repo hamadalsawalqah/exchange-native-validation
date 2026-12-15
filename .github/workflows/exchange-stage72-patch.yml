@@ -1,0 +1,36 @@
+name: Exchange Stage 72 - Frozen Patch Native Causal Contrast
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: exchange-stage72-patch
+  cancel-in-progress: false
+jobs:
+  frozen-patch-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n stage72/RUN_STAGE72_LINUX.sh
+          python3 stage72/verify_patch.py selftest
+          python3 stage72/stage69_native.py selftest
+          mkdir -p evidence72
+          git rev-parse HEAD > evidence72/WORKFLOW_SOURCE_COMMIT.txt
+          docker --version >> evidence72/WORKFLOW_SOURCE_COMMIT.txt
+      - name: Run native three-arm experiment
+        shell: bash
+        run: |
+          bash stage72/RUN_STAGE72_LINUX.sh "$GITHUB_WORKSPACE/evidence72"
+      - name: Export evidence even on hold
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exchange-stage72-native-patch-evidence
+          path: evidence72/
+          if-no-files-found: warn
+          retention-days: 7

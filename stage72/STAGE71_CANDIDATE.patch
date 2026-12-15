@@ -1,0 +1,11 @@
+--- a/netbox/dcim/api/serializers_/devices.py
++++ b/netbox/dcim/api/serializers_/devices.py
+@@ -170,7 +170,7 @@
+     class Meta:
+         model = MACAddress
+         fields = [
+-            'id', 'url', 'display_url', 'display', 'mac_address', 'assigned_object_type', 'assigned_object',
++            'id', 'url', 'display_url', 'display', 'mac_address', 'assigned_object_type', 'assigned_object_id', 'assigned_object',
+             'description', 'comments',
+         ]
+         brief_fields = ('id', 'url', 'display', 'mac_address', 'description')

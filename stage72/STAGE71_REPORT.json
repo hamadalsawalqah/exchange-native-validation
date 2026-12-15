@@ -1,0 +1,46 @@
+{
+  "authorization_certified": false,
+  "baseline": "Simple structural-pair rule generates the same candidate; no novel advantage shown",
+  "candidate": {
+    "candidate_missing": "assigned_object_id",
+    "exposed": "assigned_object_type",
+    "exposure_evidence": [
+      "netbox/dcim/api/serializers_/devices.py",
+      172
+    ],
+    "kind": "INCOMPLETE_STRUCTURAL_PAIR_EXPOSURE",
+    "model": "MACAddress",
+    "model_evidence": [
+      "netbox/dcim/models/devices.py",
+      1509
+    ],
+    "owner": "MACAddressSerializer",
+    "status": "REQUIRES_BEHAVIORAL_VALIDATION"
+  },
+  "compiler_stage70_connected": false,
+  "heldout_v4_2_2_source_opened": false,
+  "input_selection": "Stage67 frozen pre-holdout candidate; source v4.2.0 only",
+  "insertion": {
+    "after": "assigned_object_type",
+    "changed_field_count": 1,
+    "field": "assigned_object_id",
+    "new_fields": 10,
+    "old_fields": 9,
+    "owner": "MACAddressSerializer"
+  },
+  "limitation": "Source-to-source edit only; not an operational exchange adapter or certified repair",
+  "model_file_sha256": "88841f6ae1db066a6475416def7194742bb6e15fec19442efbf4fc97708bb5ab",
+  "native_api_executed": false,
+  "postfix_fix_used_for_synthesis": false,
+  "prediction_file_sha256": "fbfe85eb6879d64bc6cd740b32b2eff1deed4b98e69f45d35fcba73b79631363",
+  "schema": "EXCHANGE_STAGE71_UNCERTIFIED_SOURCE_PATCH_1",
+  "serializer_file_sha256": "6b81aff037258296d589e0b541e8e1f6a60857b2079766a1bbe3c47e7726b4db",
+  "serializer_source": "netbox/dcim/api/serializers_/devices.py",
+  "source_commit": "9d82a668a4a8a2762d8f1f6a9754234a99888313",
+  "source_tag": "v4.2.0",
+  "syntactic_source_references": {
+    "file_count": 38,
+    "total_recorded": 64
+  },
+  "verdict": "CANDIDATE_PATCH_SYNTHESIZED_NOT_BEHAVIORALLY_CERTIFIED"
+}

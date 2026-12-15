@@ -1,0 +1,63 @@
+{
+  "asgi_checks": {
+    "first": 3,
+    "grouped": 8,
+    "inferred": 8,
+    "ordered": 8
+  },
+  "bounded_checks_per_candidate": 20527,
+  "cases": 9,
+  "claims": [
+    "bounded native method replay",
+    "real Python source AST extraction",
+    "generated executable JSON adapter",
+    "outside-the-framework supplied permission policy"
+  ],
+  "compiled": 5,
+  "compiled_kinds": {
+    "first": 1,
+    "grouped": 3,
+    "ordered": 1
+  },
+  "held": 4,
+  "held_reasons": [
+    "HOLD_NO_VALID_LOCAL_REPRESENTATION",
+    "HOLD_UNKNOWN_OPERATION",
+    "HOLD_UNRESOLVED_MAPPING",
+    "HOLD_WRITE_WITHOUT_READBACK"
+  ],
+  "native_asgi": "PASS",
+  "native_asgi_generated_adapter_executed": true,
+  "nonclaims": [
+    "general source-to-semantics inference",
+    "automatic authorization inference",
+    "proof for unbounded future operations",
+    "superiority over published tools"
+  ],
+  "protocol": "EXCHANGE_STAGE73_SOURCE_DERIVED_BOUNDED",
+  "source": "installed Starlette v0.50.0",
+  "source_sites": [
+    {
+      "direction": "read",
+      "file": "requests.py",
+      "key": "cookie",
+      "line": 143,
+      "method": "getlist"
+    },
+    {
+      "direction": "write",
+      "file": "middleware/sessions.py",
+      "key": "set-cookie",
+      "line": 71,
+      "method": "append"
+    },
+    {
+      "direction": "write",
+      "file": "middleware/sessions.py",
+      "key": "set-cookie",
+      "line": 82,
+      "method": "append"
+    }
+  ],
+  "unseen_native_checks": 2000
+}

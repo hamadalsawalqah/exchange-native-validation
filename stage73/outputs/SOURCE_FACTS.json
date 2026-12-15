@@ -1,0 +1,91 @@
+{
+  "consumer_sites": [
+    {
+      "direction": "read",
+      "file": "requests.py",
+      "key": "cookie",
+      "line": 143,
+      "method": "getlist"
+    },
+    {
+      "direction": "write",
+      "file": "middleware/sessions.py",
+      "key": "set-cookie",
+      "line": 71,
+      "method": "append"
+    },
+    {
+      "direction": "write",
+      "file": "middleware/sessions.py",
+      "key": "set-cookie",
+      "line": 82,
+      "method": "append"
+    }
+  ],
+  "files": {
+    "datastructures.py": {
+      "lines": 691,
+      "sha256": "dde752330006431c7ebc1ccb948a95825be5bd6b8c03839133cdee59899c3030"
+    },
+    "middleware/sessions.py": {
+      "lines": 85,
+      "sha256": "2206644e481b3a153db5071e415d0a8cb022369f9d2a19e0707a6ee1561a0d74"
+    },
+    "requests.py": {
+      "lines": 324,
+      "sha256": "666520505c3345a05fbd1b8544621c1078a1c4df238f7de9c58d89db594cadf3"
+    }
+  },
+  "installed_version": "0.50.0",
+  "operations": [
+    {
+      "file": "datastructures.py",
+      "line": 546,
+      "native_method": "__getitem__",
+      "operation": "get",
+      "source_segment_sha256": "5943b108f463f54d2ced6040bfa7345b9772ba594cded3a99a66c3ecf7769c02",
+      "uses_lower": true
+    },
+    {
+      "file": "datastructures.py",
+      "line": 539,
+      "native_method": "getlist",
+      "operation": "getlist",
+      "source_segment_sha256": "840425f338d8d6c2f6e12aaab6cd76d048842be487c7a85f83989f0cb76803ef",
+      "uses_lower": true
+    },
+    {
+      "file": "datastructures.py",
+      "line": 651,
+      "native_method": "append",
+      "operation": "append",
+      "source_segment_sha256": "d821c6116ebbebfaaff9ff14dfa2e17169f234a631accdf995befa50385c04bc",
+      "uses_lower": true
+    },
+    {
+      "file": "datastructures.py",
+      "line": 580,
+      "native_method": "__setitem__",
+      "operation": "set",
+      "source_segment_sha256": "1c7a72a5163d3858a02f79d24358417157af1db41bd2f6e063121a49da4dfcca",
+      "uses_lower": true
+    },
+    {
+      "file": "datastructures.py",
+      "line": 602,
+      "native_method": "__delitem__",
+      "operation": "delete",
+      "source_segment_sha256": "66e0a83757bfb45af9c4cb1a53df0eb992584ca9affb7177a951b593c9ac961a",
+      "uses_lower": true
+    },
+    {
+      "file": "datastructures.py",
+      "line": 536,
+      "native_method": "items",
+      "operation": "items",
+      "source_segment_sha256": "491f74dbe194abd67298b1d650bcd7f96b1024aade0e176843cd02153b79b0cd",
+      "uses_lower": false
+    }
+  ],
+  "project": "encode/starlette"
+}

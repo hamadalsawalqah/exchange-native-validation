@@ -1,0 +1,36 @@
+name: Exchange Stage 73 bounded real-source and native ASGI validation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'stage73/**'
+      - '.github/workflows/exchange-stage73.yml'
+jobs:
+  real-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned open-source runtime
+        run: python -m pip install -r stage73/requirements.txt
+      - name: Execute stage 73 independent tests
+        working-directory: stage73
+        run: python -m unittest discover -s tests -v
+      - name: Compile from source with bounded native replay
+        working-directory: stage73
+        run: python stage73.py
+      - name: Native Starlette ASGI two-request experiment
+        working-directory: stage73
+        run: python asgi_native.py
+      - name: Save evidence even on experimental hold
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exchange-stage73-real-source-evidence
+          path: |
+            stage73/outputs/
+            stage73/generated/
+          if-no-files-found: warn

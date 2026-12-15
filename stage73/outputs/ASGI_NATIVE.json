@@ -1,0 +1,291 @@
+{
+  "comparison": {
+    "first": {
+      "first_cookie_names": false,
+      "first_cookie_pairs": false,
+      "first_count": true,
+      "first_set_cookie_count": false,
+      "first_status": true,
+      "second_count": false,
+      "second_set_cookie_count": false,
+      "second_status": true
+    },
+    "grouped": {
+      "first_cookie_names": true,
+      "first_cookie_pairs": true,
+      "first_count": true,
+      "first_set_cookie_count": true,
+      "first_status": true,
+      "second_count": true,
+      "second_set_cookie_count": true,
+      "second_status": true
+    },
+    "inferred": {
+      "first_cookie_names": true,
+      "first_cookie_pairs": true,
+      "first_count": true,
+      "first_set_cookie_count": true,
+      "first_status": true,
+      "second_count": true,
+      "second_set_cookie_count": true,
+      "second_status": true
+    },
+    "ordered": {
+      "first_cookie_names": true,
+      "first_cookie_pairs": true,
+      "first_count": true,
+      "first_set_cookie_count": true,
+      "first_status": true,
+      "second_count": true,
+      "second_set_cookie_count": true,
+      "second_status": true
+    }
+  },
+  "generated_adapter_imported": true,
+  "inferred_adapter": "grouped",
+  "protocol": "STAGE73_NATIVE_STARLETTE_ASGI_CONTINUATION",
+  "results": {
+    "first": {
+      "exchange_boundaries": [
+        {
+          "direction": "request",
+          "input_cookie": 2,
+          "input_count": 7,
+          "input_set_cookie": 0,
+          "output_cookie": 1,
+          "output_count": 6,
+          "output_set_cookie": 0
+        },
+        {
+          "direction": "response",
+          "input_cookie": 0,
+          "input_count": 4,
+          "input_set_cookie": 2,
+          "output_cookie": 0,
+          "output_count": 3,
+          "output_set_cookie": 1
+        },
+        {
+          "direction": "request",
+          "input_cookie": 1,
+          "input_count": 6,
+          "input_set_cookie": 0,
+          "output_cookie": 1,
+          "output_count": 6,
+          "output_set_cookie": 0
+        },
+        {
+          "direction": "response",
+          "input_cookie": 0,
+          "input_count": 4,
+          "input_set_cookie": 2,
+          "output_cookie": 0,
+          "output_count": 3,
+          "output_set_cookie": 1
+        }
+      ],
+      "first_cookie_names": [
+        "a"
+      ],
+      "first_cookie_pairs": [
+        "a=1"
+      ],
+      "first_count": 1,
+      "first_set_cookie_count": 1,
+      "first_status": 200,
+      "representation": "first",
+      "second_count": 1,
+      "second_set_cookie_count": 1,
+      "second_status": 200,
+      "version": "starlette-0.50.0"
+    },
+    "grouped": {
+      "exchange_boundaries": [
+        {
+          "direction": "request",
+          "input_cookie": 2,
+          "input_count": 7,
+          "input_set_cookie": 0,
+          "output_cookie": 2,
+          "output_count": 7,
+          "output_set_cookie": 0
+        },
+        {
+          "direction": "response",
+          "input_cookie": 0,
+          "input_count": 4,
+          "input_set_cookie": 2,
+          "output_cookie": 0,
+          "output_count": 4,
+          "output_set_cookie": 2
+        },
+        {
+          "direction": "request",
+          "input_cookie": 1,
+          "input_count": 6,
+          "input_set_cookie": 0,
+          "output_cookie": 1,
+          "output_count": 6,
+          "output_set_cookie": 0
+        },
+        {
+          "direction": "response",
+          "input_cookie": 0,
+          "input_count": 4,
+          "input_set_cookie": 2,
+          "output_cookie": 0,
+          "output_count": 4,
+          "output_set_cookie": 2
+        }
+      ],
+      "first_cookie_names": [
+        "a",
+        "b"
+      ],
+      "first_cookie_pairs": [
+        "a=1",
+        "b=2"
+      ],
+      "first_count": 1,
+      "first_set_cookie_count": 2,
+      "first_status": 200,
+      "representation": "grouped",
+      "second_count": 2,
+      "second_set_cookie_count": 2,
+      "second_status": 200,
+      "version": "starlette-0.50.0"
+    },
+    "inferred": {
+      "exchange_boundaries": [
+        {
+          "direction": "request",
+          "input_cookie": 2,
+          "input_count": 7,
+          "input_set_cookie": 0,
+          "output_cookie": 2,
+          "output_count": 7,
+          "output_set_cookie": 0
+        },
+        {
+          "direction": "response",
+          "input_cookie": 0,
+          "input_count": 4,
+          "input_set_cookie": 2,
+          "output_cookie": 0,
+          "output_count": 4,
+          "output_set_cookie": 2
+        },
+        {
+          "direction": "request",
+          "input_cookie": 1,
+          "input_count": 6,
+          "input_set_cookie": 0,
+          "output_cookie": 1,
+          "output_count": 6,
+          "output_set_cookie": 0
+        },
+        {
+          "direction": "response",
+          "input_cookie": 0,
+          "input_count": 4,
+          "input_set_cookie": 2,
+          "output_cookie": 0,
+          "output_count": 4,
+          "output_set_cookie": 2
+        }
+      ],
+      "first_cookie_names": [
+        "a",
+        "b"
+      ],
+      "first_cookie_pairs": [
+        "a=1",
+        "b=2"
+      ],
+      "first_count": 1,
+      "first_set_cookie_count": 2,
+      "first_status": 200,
+      "representation": "inferred",
+      "second_count": 2,
+      "second_set_cookie_count": 2,
+      "second_status": 200,
+      "version": "starlette-0.50.0"
+    },
+    "native": {
+      "exchange_boundaries": [],
+      "first_cookie_names": [
+        "a",
+        "b"
+      ],
+      "first_cookie_pairs": [
+        "a=1",
+        "b=2"
+      ],
+      "first_count": 1,
+      "first_set_cookie_count": 2,
+      "first_status": 200,
+      "representation": "native",
+      "second_count": 2,
+      "second_set_cookie_count": 2,
+      "second_status": 200,
+      "version": "starlette-0.50.0"
+    },
+    "ordered": {
+      "exchange_boundaries": [
+        {
+          "direction": "request",
+          "input_cookie": 2,
+          "input_count": 7,
+          "input_set_cookie": 0,
+          "output_cookie": 2,
+          "output_count": 7,
+          "output_set_cookie": 0
+        },
+        {
+          "direction": "response",
+          "input_cookie": 0,
+          "input_count": 4,
+          "input_set_cookie": 2,
+          "output_cookie": 0,
+          "output_count": 4,
+          "output_set_cookie": 2
+        },
+        {
+          "direction": "request",
+          "input_cookie": 1,
+          "input_count": 6,
+          "input_set_cookie": 0,
+          "output_cookie": 1,
+          "output_count": 6,
+          "output_set_cookie": 0
+        },
+        {
+          "direction": "response",
+          "input_cookie": 0,
+          "input_count": 4,
+          "input_set_cookie": 2,
+          "output_cookie": 0,
+          "output_count": 4,
+          "output_set_cookie": 2
+        }
+      ],
+      "first_cookie_names": [
+        "a",
+        "b"
+      ],
+      "first_cookie_pairs": [
+        "a=1",
+        "b=2"
+      ],
+      "first_count": 1,
+      "first_set_cookie_count": 2,
+      "first_status": 200,
+      "representation": "ordered",
+      "second_count": 2,
+      "second_set_cookie_count": 2,
+      "second_status": 200,
+      "version": "starlette-0.50.0"
+    }
+  },
+  "source_site_count": 3
+}

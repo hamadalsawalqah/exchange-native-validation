@@ -18,6 +18,7 @@ jobs:
           set -euo pipefail
           bash -n stage72/RUN_STAGE72_LINUX.sh
           python3 stage72/verify_patch.py selftest
+          python3 stage72/patch_custody.py selftest --frozen stage72/STAGE71_CANDIDATE.patch
           python3 stage72/stage69_native.py selftest
           mkdir -p evidence72
           git rev-parse HEAD > evidence72/WORKFLOW_SOURCE_COMMIT.txt

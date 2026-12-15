@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Audit exact frozen source-to-patch lineage. Never load v4.2.2 at synthesis."""
 import argparse, ast, hashlib, json, subprocess
+from patch_custody import source_lineage
 from pathlib import Path
 SRC='netbox/dcim/api/serializers_/devices.py'
 SRC_HASH='6b81aff037258296d589e0b541e8e1f6a60857b2079766a1bbe3c47e7726b4db'
@@ -30,7 +31,7 @@ def check(root,patch,after=False):
   out=run(root,'diff','--numstat').split()
   if out[:2]!=['1','1']:raise RuntimeError('PATCH_NOT_SINGLE_REPLACED_LINE')
  else:
-  if sha(root/SRC)!=SRC_HASH:raise RuntimeError('ORIGINAL_SOURCE_SHA_MISMATCH')
+  source_lineage(root/SRC)  # Exact bytes or LF/CRLF-equivalent to frozen Windows source
   if ff!=BEFORE:raise RuntimeError('UNEXPECTED_FIELDS_BEFORE_PATCH')
   if run(root,'status','--porcelain'):raise RuntimeError('SOURCE_DIRTY')
  return {'source_commit':COMMIT,'serializer_sha256':sha(root/SRC),'patch_sha256':sha(patch),'field_count':len(ff),'fields':ff,'phase':('after' if after else 'before'),'untouched_heldout_source':True}

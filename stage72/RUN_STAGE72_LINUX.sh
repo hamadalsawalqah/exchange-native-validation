@@ -18,6 +18,7 @@ done
 docker info --format '{{.OSType}}' 2>/dev/null | grep -qx 'linux' || define_hold REMOTE_DOCKER_LINUX_ENGINE_UNAVAILABLE
 docker compose version >/dev/null || define_hold REMOTE_DOCKER_COMPOSE_UNAVAILABLE
 python3 "$HERE/stage69_native.py" selftest || define_hold STAGE69_SELFTEST_FAILED
+python3 "$HERE/patch_custody.py" selftest --frozen "$HERE/STAGE71_CANDIDATE.patch" || define_hold PATCH_CUSTODY_PREFLIGHT_FAILED
 
 WORK="$(mktemp -d /tmp/exchange69_native_XXXXXXXX)"
 printf 'STAGE69_REMOTE_WORK=%s\n' "$WORK"
@@ -117,7 +118,7 @@ EOF
     preimage="$WORK/image_prepatch_devices.py"
     postimage="$WORK/image_postpatch_devices.py"
     docker cp "$cid:$target" "$preimage" || define_hold "IMAGE_SOURCE_COPY_FAILED"
-    [[ "$(sha256sum "$preimage" | cut -d' ' -f1)" == "$EXPECTED_SOURCE_SHA" ]] || define_hold "IMAGE_DIFFERS_FROM_FROZEN_SOURCE"
+    python3 "$HERE/patch_custody.py" image-check --reference "$ORIGINAL_SERIALIZER_BEFORE_PATCH" --image "$preimage" --report "$OUT/STAGE72_IMAGE_SOURCE_EQUIVALENCE.json" || define_hold "IMAGE_DIFFERS_FROM_FROZEN_SOURCE"
     ownermode="$(docker run --rm --entrypoint stat "$tag" -c '%u:%g:%a' "$target" 2>/dev/null || true)"
     # If stat is unavailable, honor the standard safe readable mode, but never
     # leave the replacement source readable by root alone.
@@ -190,10 +191,17 @@ git clone --quiet --depth 1 --branch v4.2.0 --single-branch https://github.com/n
 [[ "$(git -C "$SRC" rev-parse HEAD)" == '9d82a668a4a8a2762d8f1f6a9754234a99888313' ]] || define_hold SOURCE_COMMIT_MISMATCH
 [[ -z "$(git -C "$SRC" status --porcelain)" ]] || define_hold SOURCE_DIRTY_PRE_PATCH
 PATCH="$HERE/STAGE71_CANDIDATE.patch"
-[[ "$(sha256sum "$PATCH" | cut -d' ' -f1)" == 'ffa37c8ad7efc40278d0149ed5f40388c2115427604cb29ee634d244886375cf' ]] || define_hold PATCH_HASH_MISMATCH
+# The Stage71 patch has frozen CRLF bytes (Windows).  Git may normalize them
+# unless marked -text, and Linux `git apply` requires an LF-only derived copy.
+# Verify the original SHA before deriving a separately hashed operational copy.
+APPLY_PATCH="$WORK/STAGE71_DERIVED_LF.patch"
+python3 "$HERE/patch_custody.py" prepare --frozen "$PATCH" --apply "$APPLY_PATCH" --report "$OUT/STAGE72_PATCH_CUSTODY.json" || define_hold PATCH_HASH_MISMATCH
+python3 "$HERE/patch_custody.py" source-check --reference "$SRC/netbox/dcim/api/serializers_/devices.py" --report "$OUT/STAGE72_SOURCE_LINEAGE.json" || define_hold SOURCE_LINEAGE_NOT_VERIFIED
+ORIGINAL_SERIALIZER_BEFORE_PATCH="$WORK/source_original_devices.py"
+cp "$SRC/netbox/dcim/api/serializers_/devices.py" "$ORIGINAL_SERIALIZER_BEFORE_PATCH"
 python3 "$HERE/verify_patch.py" check-before --source-root "$SRC" --patch "$PATCH" --output "$OUT/STAGE72_SOURCE_CHECK.json" || define_hold CANDIDATE_SOURCE_HOLD
-git -C "$SRC" apply --check "$PATCH" || define_hold PATCH_NOT_APPLICABLE
-git -C "$SRC" apply "$PATCH" || define_hold PATCH_APPLY_FAILED
+git -C "$SRC" apply --check "$APPLY_PATCH" || define_hold PATCH_NOT_APPLICABLE
+git -C "$SRC" apply "$APPLY_PATCH" || define_hold PATCH_APPLY_FAILED
 PATCHED_SERIALIZER="$SRC/netbox/dcim/api/serializers_/devices.py"
 PATCHED_SOURCE_SHA="$(sha256sum "$PATCHED_SERIALIZER" | cut -d' ' -f1)"
 python3 "$HERE/verify_patch.py" check-after --source-root "$SRC" --patch "$PATCH" --output "$OUT/STAGE72_PATCH_CHECK.json" || define_hold PATCH_VALIDATION_FAILED

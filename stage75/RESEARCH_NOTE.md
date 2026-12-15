@@ -1,0 +1,9 @@
+# Exchange Stage 74 independent replay and Stage 75 external challenges
+
+The user-uploaded Stage 74 GitHub artifact is byte-for-byte reproducible locally with FastAPI 0.128.2, Starlette 0.50.0 and HTTPX 0.28.1: five tests pass, 312 native traces, 816 observations. Source proxy 816 calls, generated and fully informed optimized proxy 272 each, 312/312 correctness. Offline projection 215/312; local replica is correct but discloses the private quota. External source mutation falsifies stale cached status.
+
+This is a *negative novelty decision*: ordinary mediation and local caching are not a flagship discovery. Additionally, an emitted successful/failed action can leak some information about a hidden quota, so raw-field non-export must not be conflated with noninterference.
+
+Stage 75 prespecifies **two real, independent applications**: pretix and InvenTree. They are not synthetic investigator-authored programs or the prior NetBox specimen. The exact source commit is resolved from the public `master` branch on acquisition and recorded; because these refs are mutable, the checkout must be frozen by its commit SHA for subsequent experiments. Static AST source signals do not confer authority or prove consumer obligation; they are unvalidated candidate locations. The selection has a fixed deterministic hash order and reports empty categories.
+
+Potential novel contribution remains unproved: *fully automatic inference and justified synthesis of continuation-preserving exchange transformations under dynamic authority and concurrent source state, using less semantic annotation or fewer necessary resources than fully informed conventional solutions.* Requirements: native real-world application tests, true revocation and concurrent mutation, persistent write effects, clear source-view boundary, strong pre-existing competitors, no cherry-picked successes, and a report of ties and holds.

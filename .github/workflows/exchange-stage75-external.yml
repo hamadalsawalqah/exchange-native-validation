@@ -1,0 +1,27 @@
+name: Exchange Stage 75 - External Source Qualification
+on:
+  workflow_dispatch:
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Acquire frozen external releases and perform static qualification
+        shell: bash
+        run: bash stage75/RUN_STAGE75_LINUX.sh
+      - name: Upload full or partial qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exchange-stage75-external-source-evidence
+          path: |
+            stage75/results/
+            stage75/PREDECLARED_CORPUS.json
+            stage75/RESEARCH_NOTE.md
+          if-no-files-found: warn

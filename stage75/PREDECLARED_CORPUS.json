@@ -1,0 +1,59 @@
+{
+  "full_information_baseline_requirement": "Subsequent experiments must supply identical source and policy to fully informed optimized RPC/lens baseline.",
+  "protocol": "EXCHANGE_STAGE75_EXTERNAL_SOURCE_QUALIFICATION_V1",
+  "qualification": {
+    "exclude_directory_names": [
+      ".git",
+      ".venv",
+      "venv",
+      "node_modules",
+      "build",
+      "dist",
+      "migrations",
+      "__pycache__"
+    ],
+    "input_suffixes": [
+      ".py"
+    ],
+    "native_execution": false,
+    "snapshot_method": "record exact commit SHA of HEAD when the fixed public master branch is acquired; branch itself is not immutable",
+    "source_method": "Python_AST_STATIC_ONLY"
+  },
+  "selection": {
+    "no_reselection_after_results": true,
+    "per_repo_per_type": 3,
+    "sort": "lexicographic SHA256(repo_id+tab+relative_file+tab+qualified_function_name)",
+    "types": [
+      "authorization",
+      "mutation",
+      "consumer"
+    ]
+  },
+  "selection_status": "SELECTION_RULE_FIXED_BEFORE_REMOTE_ACQUISITION_COMMITS_CAPTURED_AT_RUN",
+  "sources": [
+    {
+      "allowed_release_refs": [
+        "master"
+      ],
+      "category": "independent_open_source_application",
+      "id": "pretix",
+      "reference_kind": "branch",
+      "repository": "https://github.com/pretix/pretix.git"
+    },
+    {
+      "allowed_release_refs": [
+        "master"
+      ],
+      "category": "independent_open_source_application",
+      "id": "inventree",
+      "reference_kind": "branch",
+      "repository": "https://github.com/inventree/InvenTree.git"
+    }
+  ],
+  "truth_conditions": [
+    "exact acquired commit and source-root fingerprint recorded for each application",
+    "AST parse coverage and errors are reported",
+    "deterministic predeclared selection including empty strata",
+    "no claims of real exchange obligations or a compiled native adapter at this qualification stage"
+  ]
+}

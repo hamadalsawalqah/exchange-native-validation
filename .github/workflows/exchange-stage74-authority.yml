@@ -1,0 +1,35 @@
+name: Exchange Stage 74 - Authority Boundary Stress Test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'stage74/**'
+      - '.github/workflows/exchange-stage74-authority.yml'
+jobs:
+  native-boundary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install requirements
+        run: python -m pip install --disable-pip-version-check -r stage74/requirements.txt
+      - name: Run native source and authority tests
+        run: python -m unittest discover -s stage74/tests -v
+      - name: Run matched workload
+        run: |
+          cd stage74
+          python stage74.py | tee results/GITHUB_RUN_LOG.txt
+      - name: Upload evidence including partial results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exchange-stage74-native-evidence
+          path: |
+            stage74/results/
+            stage74/generated/exchange74_bridge.py
+            stage74/README.md
+            stage74/RESEARCH_NOTE.md
+          if-no-files-found: warn

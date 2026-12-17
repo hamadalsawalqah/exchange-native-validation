@@ -1,0 +1,44 @@
+name: Exchange Stage 76 - Frozen external source audit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Exchange experiment
+        uses: actions/checkout@v4
+      - name: Unit tests
+        run: python3 stage76/test_stage76.py
+      - name: Reproduce frozen selection
+        run: python3 stage76/stage76_audit.py --evidence stage76/STAGE75_FROZEN_EVIDENCE.zip --output stage76/results
+      - name: Retrieve only the frozen source revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p stage76/source_checkouts
+          git init -q stage76/source_checkouts/pretix
+          git -C stage76/source_checkouts/pretix remote add origin https://github.com/pretix/pretix.git
+          git -C stage76/source_checkouts/pretix fetch -q --depth 1 origin 273216bcca630f5a9357b65dd9408221918714a9
+          git -C stage76/source_checkouts/pretix checkout -q --detach FETCH_HEAD
+          git init -q stage76/source_checkouts/inventree
+          git -C stage76/source_checkouts/inventree remote add origin https://github.com/inventree/InvenTree.git
+          git -C stage76/source_checkouts/inventree fetch -q --depth 1 origin 65d5e35f8262f48366dfde889e8aebb2ef44e1b5
+          git -C stage76/source_checkouts/inventree checkout -q --detach FETCH_HEAD
+      - name: Inspect frozen AST functions at their exact commits
+        run: |
+          python3 stage76/verify_pinned_source.py \
+            --evidence stage76/STAGE75_FROZEN_EVIDENCE.zip \
+            --pretix stage76/source_checkouts/pretix \
+            --inventree stage76/source_checkouts/inventree \
+            --output stage76/results/STAGE76_PINNED_SOURCE_AST.json
+      - name: Upload evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exchange-stage76-frozen-source-audit
+          path: stage76/results
+          if-no-files-found: warn
+          retention-days: 30

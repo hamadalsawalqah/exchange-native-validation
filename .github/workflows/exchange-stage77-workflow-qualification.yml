@@ -1,0 +1,44 @@
+name: Exchange Stage 77 - Pinned connected workflow qualification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout study package
+        uses: actions/checkout@v4
+      - name: Unit tests
+        run: python3 stage77/analysis/test_qualification.py
+      - name: Acquire exact frozen pretix and InvenTree revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p stage77/checkouts
+          git init -q stage77/checkouts/pretix
+          git -C stage77/checkouts/pretix remote add origin https://github.com/pretix/pretix.git
+          git -C stage77/checkouts/pretix fetch -q --depth 1 origin 273216bcca630f5a9357b65dd9408221918714a9
+          git -C stage77/checkouts/pretix checkout -q --detach FETCH_HEAD
+          git init -q stage77/checkouts/inventree
+          git -C stage77/checkouts/inventree remote add origin https://github.com/inventree/InvenTree.git
+          git -C stage77/checkouts/inventree fetch -q --depth 1 origin 65d5e35f8262f48366dfde889e8aebb2ef44e1b5
+          git -C stage77/checkouts/inventree checkout -q --detach FETCH_HEAD
+      - name: Verify anchors and produce connected source candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 stage77/analysis/qualify_workflows.py \
+            --frozen stage77/frozen/STAGE76_FROZEN_SOURCE_AUDIT.zip \
+            --pretix stage77/checkouts/pretix \
+            --inventree stage77/checkouts/inventree \
+            --output stage77/results
+      - name: Upload source evidence including diagnostic holds
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exchange-stage77-connected-workflow-evidence
+          path: stage77/results
+          if-no-files-found: warn
+          retention-days: 30
